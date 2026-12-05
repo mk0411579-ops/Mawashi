@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1565c0">
+<meta name="description" content="مواشي: منصة بيع وشراء الغنم والماعز والأبقار والإبل">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<title>مواشي</title>
+<style>
+:root{--p:#1565c0;--pd:#0d47a1;--bg:#f2f4f7;--s:#fff;--t:#1c2430;--m:#6b7585;--b:#e2e6ee;--a:#e65100;--ok:#2e7d32;--err:#c62828}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--t);line-height:1.5}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+.top{background:var(--p);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 12px;position:sticky;top:0;z-index:5}
+.top h1{margin:0;font-size:1.2rem;display:flex;justify-content:space-between;align-items:center}
+.search{margin-top:10px;background:rgba(255,255,255,.2);border-radius:10px;padding:9px 12px;display:flex;gap:8px}
+.search input{flex:1;background:transparent;border:0;color:#fff;font-size:.95rem;outline:none}
+.search input::placeholder{color:rgba(255,255,255,.8)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:var(--s);border-bottom:1px solid var(--b)}
+.chip{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--b);background:var(--bg);color:var(--t);font-size:.9rem;cursor:pointer}
+.chip.on{background:var(--p);border-color:var(--p);color:#fff}
+.view{display:none}.view.on{display:block}
+.item{display:flex;gap:12px;background:var(--s);padding:12px;border-bottom:1px solid var(--b);cursor:pointer}
+.thumb{flex:0 0 92px;height:92px;border-radius:10px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:2.5rem}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.price{color:var(--a);font-weight:700}
+.meta{color:var(--m);font-size:.82rem}
+.empty{text-align:center;color:var(--m);padding:40px 16px}
+.pad{padding:16px}
+.card{background:var(--s);border-radius:14px;padding:16px;margin-bottom:12px}
+.big{font-size:5rem;text-align:center;background:var(--bg);border-radius:14px;padding:22px 0}
+.btn{display:block;width:100%;text-align:center;background:var(--p);color:#fff;border:0;border-radius:10px;padding:13px;font-size:1rem;cursor:pointer;text-decoration:none;margin-top:12px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--p);border:1px solid var(--p)}
+.btn.ok{background:var(--ok)}
+.btn.red{background:var(--err)}
+.btn:disabled{opacity:.5}
+.back{background:none;border:0;color:var(--p);font-size:1rem;cursor:pointer;padding:12px 14px;font-family:inherit}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:.9rem;color:var(--m)}
+.field input,.field select,.field textarea{padding:12px;border:1px solid var(--b);border-radius:10px;background:var(--s);color:var(--t);font-size:1rem;font-family:inherit}
+.field textarea{min-height:90px;resize:vertical}
+.notice{padding:11px 13px;border-radius:10px;margin:10px 0;font-size:.92rem;display:none}
+.notice.err{display:block;background:#fdecea;color:var(--err)}
+.notice.ok{display:block;background:#e8f5e9;color:var(--ok)}
+.notice.info{display:block;background:#e3f2fd;color:var(--pd)}
+.progress{height:6px;background:var(--b);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.progress div{height:100%;background:var(--p);transition:width .3s}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--s);border-top:1px solid var(--b);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
+.tab{flex:1;background:none;border:0;color:var(--m);padding:9px 0 7px;font-size:.75rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+.tab .ic{font-size:1.2rem}
+.tab.on{color:var(--p);font-weight:600}
+.count{color:var(--m);font-size:.85rem;padding:10px 14px 0}
+.del{margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- تسجيل الدخول برقم الجوال -->
+  <div class="view" id="v-auth">
+    <div class="top"><h1><span>🐑 مواشي</span></h1></div>
+    <div class="pad">
+      <div class="card">
+        <h2 style="margin-top:0">سجّل دخولك</h2>
+        <p class="meta">سجّل برقم جوالك لنشر الإعلانات وإدارتها</p>
+        <div class="field"><label>الاسم</label><input id="a-name" placeholder="اسمك"></div>
+        <div class="field"><label>رقم الجوال</label><input id="a-phone" type="tel" placeholder="05xxxxxxxx"></div>
+        <button class="btn" id="a-send" onclick="sendCode()">إرسال رمز التحقق</button>
+        <div id="a-code-box" style="display:none">
+          <div class="field" style="margin-top:12px"><label>رمز التحقق (٤ أرقام)</label><input id="a-code" inputmode="numeric" maxlength="4" placeholder="····"></div>
+          <button class="btn ok" onclick="verifyCode()">تأكيد ودخول</button>
+        </div>
+        <div class="notice" id="a-notice"></div>
+        <p class="meta" style="text-align:center;margin-top:14px"><a href="privacy.html" style="color:var(--p)">سياسة الخصوصية</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- الكتالوج والبحث -->
+  <div class="view" id="v-home">
+    <div class="top">
+      <h1><span>🐑 مواشي</span><span class="meta" style="color:#fff;opacity:.9" id="hello"></span></h1>
+      <div class="search"><span>🔍</span><input id="q" type="search" placeholder="ابحث: غنم، نعيمي، الرياض..."></div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="count" id="count"></div>
+    <div id="list"></div>
+  </div>
+
+  <!-- تفاصيل إعلان -->
+  <div class="view" id="v-detail">
+    <button class="back" onclick="show('home')">→ رجوع</button>
+    <div class="pad" id="detail"></div>
+  </div>
+
+  <!-- نشر إعلان -->
+  <div class="view" id="v-post">
+    <div class="top"><h1><span>نشر إعلان</span></h1></div>
+    <div class="pad">
+      <div class="progress"><div id="bar" style="width:50%"></div></div>
+      <div class="field"><label>عنوان الإعلان</label><input id="p-title" placeholder="مثال: غنم نعيمي عمر سنة ونصف"></div>
+      <div class="field"><label>نوع الحيوان</label>
+        <select id="p-type"><option>غنم</option><option>ماعز</option><option>أبقار</option><option>إبل</option><option>دجاج</option></select></div>
+      <div class="field"><label>السلالة والعمر</label><input id="p-breed" placeholder="مثال: نعيمي - سنة ونصف"></div>
+      <div class="field"><label>الوزن التقريبي (كجم)</label><input id="p-weight" type="number" min="1"></div>
+      <div class="field"><label>المدينة</label>
+        <select id="p-city"><option>الرياض</option><option>جدة</option><option>مكة</option><option>المدينة</option><option>الدمام</option><option>القصيم</option><option>أخرى</option></select></div>
+      <div class="field"><label>السعر (ريال)</label><input id="p-price" type="number" min="1"></div>
+      <div class="field"><label>الوصف</label><textarea id="p-desc" placeholder="الحالة الصحية، التطعيمات، طريقة التسليم"></textarea></div>
+      <button class="btn ok" onclick="publishAd()">نشر الإعلان</button>
+      <div class="notice" id="p-notice"></div>
+    </div>
+  </div>
+
+  <!-- إعلاناتي وحسابي -->
+  <div class="view" id="v-mine">
+    <div class="top"><h1><span>إعلاناتي</span></h1></div>
+    <div class="pad">
+      <div class="card" id="me"></div>
+      <div id="myList"></div>
+      <button class="btn red" onclick="logout()">تسجيل الخروج</button>
+    </div>
+  </div>
+
+</div>
+
+<nav class="tabbar" id="tabs" style="display:none">
+  <button class="tab on" data-v="home"><span class="ic">🏠</span>الكتالوج</button>
+  <button class="tab" data-v="search" onclick="focusSearch()"><span class="ic">🔍</span>بحث</button>
+  <button class="tab" data-v="post"><span class="ic">➕</span>نشر إعلان</button>
+  <button class="tab" data-v="mine"><span class="ic">👤</span>إعلاناتي</button>
+</nav><script>
+const EMO={"غنم":"🐑","ماعز":"🐐","أبقار":"🐄","إبل":"🐪","دجاج":"🐔"};
+const CATS=["الكل","غنم","ماعز","أبقار","إبل","دجاج"];
+const K_USER="mawashi_user", K_ADS="mawashi_ads";
+
+/* ---------- إعداد Supabase: ضع الرابط والمفتاح هنا ---------- */
+const SUPABASE_URL="https://YOUR-PROJECT.supabase.co";
+const SUPABASE_KEY="YOUR-ANON-KEY";
+const sb = (window.supabase && !SUPABASE_URL.includes("YOUR-") && !SUPABASE_KEY.includes("YOUR-"))
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+function fromRow(r){ return {id:Number(r.id),title:r.title,type:r.type,breed:r.breed,weight:Number(r.weight),
+  price:Number(r.price),city:r.city,desc:r.description,phone:r.phone,owner:r.owner,ts:Number(r.ts)}; }
+function toRow(a){ return {id:a.id,title:a.title,type:a.type,breed:a.breed,weight:a.weight,price:a.price,
+  city:a.city,description:a.desc,phone:a.phone,owner:a.owner,ts:a.ts}; }
+async function initData(){
+  if(!sb){ ads=load(K_ADS,null)||SEED; save(K_ADS,ads); return; }
+  const {data,error}=await sb.from("ads").select("*").order("ts",{ascending:false});
+  if(error||!data){ ads=load(K_ADS,null)||SEED; return; }
+  ads=data.map(fromRow); save(K_ADS,ads);
+  if(user){
+    const {data:b}=await sb.from("blocks").select("blocked").eq("blocker",user.phone);
+    if(b) save(K_BLOCKED,b.map(x=>x.blocked));
+  }
+}
+
+/* ---------- التخزين ---------- */
+function load(k,def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+const SEED=[
+  {id:1,title:"غنم نعيمي للبيع",type:"غنم",breed:"نعيمي - سنة ونصف",weight:65,price:1200,city:"الرياض",desc:"غنم صحية ومطعمة ومتوفرة للتسليم.",phone:"0500000001",owner:"0500000001",ts:Date.now()-3600e3},
+  {id:2,title:"ماعز شامي للبيع",type:"ماعز",breed:"شامي - سنة",weight:40,price:600,city:"جدة",desc:"ماعز شامي ممتاز بسعر مناسب.",phone:"0500000002",owner:"0500000002",ts:Date.now()-7200e3},
+  {id:3,title:"أبقار هولشتاين",type:"أبقار",breed:"هولشتاين - ٣ سنوات",weight:450,price:4500,city:"الدمام",desc:"أبقار حلوب بحالة ممتازة.",phone:"0500000003",owner:"0500000003",ts:Date.now()-86400e3},
+  {id:4,title:"إبل هجين للبيع",type:"إبل",breed:"هجين - ٤ سنوات",weight:380,price:9000,city:"القصيم",desc:"إبل هجين مدربة.",phone:"0500000004",owner:"0500000004",ts:Date.now()-172800e3},
+  {id:5,title:"غنم ذبيحي للتسمين",type:"غنم",breed:"ذبيحي - ٨ أشهر",weight:35,price:750,city:"المدينة",desc:"غنم ذبيحي مناسب للتسمين.",phone:"0500000005",owner:"0500000005",ts:Date.now()-18000e3}
+];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("ar-SA");
+const normPhone=p=>String(p).replace(/[\s-]/g,"");
+const validPhone=p=>/^05\d{8}$/.test(normPhone(p));
+const ago=ts=>{const m=Math.floor((Date.now()-ts)/60000); if(m<60) return "منذ "+Math.max(m,1)+" دقيقة"; const h=Math.floor(m/60); if(h<24) return "منذ "+h+" ساعة"; return "منذ "+Math.floor(h/24)+" يوم";};
+</script><script>
+let user=null, ads=[], cat="الكل", q="", pendingCode=null, pendingPhone=null;
+const K_REPORTS="mawashi_reports", K_BLOCKED="mawashi_blocked";
+function blockedList(){ return load(K_BLOCKED,[]); }
+
+/* ---------- التنقل ---------- */
+function show(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("on"));
+  document.getElementById("v-"+v).classList.add("on");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.v===v));
+  window.scrollTo(0,0);
+  if(v==="home") renderList();
+  if(v==="mine") renderMine();
+  if(v==="post") document.getElementById("p-notice").className="notice";
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{ if(t.dataset.v!=="search") show(t.dataset.v); }));
+function focusSearch(){ show("home"); document.getElementById("q").focus(); }
+
+/* ---------- تسجيل الدخول ---------- */
+function note(id,msg,type){ const n=document.getElementById(id); n.textContent=msg; n.className="notice "+(msg?type:""); }
+function sendCode(){
+  const name=document.getElementById("a-name").value.trim();
+  const phone=normPhone(document.getElementById("a-phone").value);
+  if(name.length<2){ note("a-notice","أدخل اسمك","err"); return; }
+  if(!validPhone(phone)){ note("a-notice","رقم الجوال غير صحيح (يبدأ بـ 05 ويتكون من ١٠ أرقام)","err"); return; }
+  pendingPhone={name,phone};
+  pendingCode=String(Math.floor(1000+Math.random()*9000));
+  document.getElementById("a-code-box").style.display="block";
+  document.getElementById("a-send").disabled=true;
+  note("a-notice","رمز التحقق التجريبي: "+pendingCode+" (في النسخة الإنتاجية يُرسل عبر SMS)","info");
+}
+function verifyCode(){
+  const code=document.getElementById("a-code").value.trim();
+  if(code!==pendingCode){ note("a-notice","الرمز غير صحيح","err"); return; }
+  user=pendingPhone; save(K_USER,user);
+  startApp();
+}
+function logout(){ user=null; try{localStorage.removeItem(K_USER);}catch(e){} location.reload(); }
+function startApp(){
+  document.getElementById("hello").textContent="أهلاً "+user.name;
+  document.getElementById("tabs").style.display="flex";
+  show("home");
+}
+
+/* ---------- الكتالوج والبحث ---------- */
+function renderCats(){
+  document.getElementById("cats").innerHTML=CATS.map(c=>`<button class="chip ${c===cat?"on":""}" onclick="setCat('${c}')">${c}</button>`).join("");
+}
+function setCat(c){ cat=c; renderCats(); renderList(); }
+function renderList(){
+  renderCats();
+  const s=q.trim().toLowerCase();
+  const blocked=blockedList();
+  const items=ads.filter(a=>!blocked.includes(a.owner)&&(cat==="الكل"||a.type===cat)&&(!s||[a.title,a.type,a.breed,a.city].some(v=>String(v).toLowerCase().includes(s))))
+                 .sort((a,b)=>b.ts-a.ts);
+  document.getElementById("count").textContent="عدد الإعلانات: "+items.length;
+  document.getElementById("list").innerHTML = items.length ? items.map(adCard).join("") : `<div class="empty">لا توجد إعلانات مطابقة</div>`;
+}
+function adCard(a){
+  return `<div class="item" onclick="showDetail(${a.id})">
+    <div class="thumb">${EMO[a.type]||"🐾"}</div>
+    <div class="info">
+      <div class="title">${esc(a.title)}</div>
+      <div class="price">${fmt(a.price)} ريال</div>
+      <div class="meta">${esc(a.breed)} · ${fmt(a.weight)} كجم</div>
+      <div class="meta">📍 ${esc(a.city)} · ${ago(a.ts)}</div>
+    </div></div>`;
+}
+document.getElementById("q").addEventListener("input",e=>{ q=e.target.value; renderList(); });
+
+/* ---------- تفاصيل الإعلان ---------- */
+function showDetail(id){
+  const a=ads.find(x=>x.id===id); if(!a) return;
+  const mine=user && a.owner===user.phone;
+  document.getElementById("detail").innerHTML=`
+    <div class="card">
+      <div class="big">${EMO[a.type]||"🐾"}</div>
+      <h2 style="margin:12px 0 4px">${esc(a.title)}</h2>
+      <div class="price" style="font-size:1.3rem">${fmt(a.price)} ريال</div>
+      <p class="meta">📍 ${esc(a.city)} · ${ago(a.ts)}</p>
+      <p>${esc(a.breed)} · الوزن ${fmt(a.weight)} كجم</p>
+      <p>${esc(a.desc)}</p>
+    </div>
+    ${mine ? `<button class="btn red" onclick="deleteAd(${a.id})">حذف إعلاني</button>`
+           : `<a class="btn ok" target="_blank" rel="noopener" href="https://wa.me/966${esc(normPhone(a.phone).replace(/^0/,""))}?text=${encodeURIComponent("السلام عليكم، أنا مهتم بإعلان: "+a.title)}">تواصل عبر واتساب</a>
+               <a class="btn ghost" href="tel:${esc(normPhone(a.phone))}">اتصال</a>
+               <button class="btn ghost" onclick="reportAd(${a.id})">إبلاغ عن الإعلان</button>
+               <button class="btn ghost" onclick="blockUser('${esc(a.owner)}')">حظر صاحب الإعلان</button>`}`;
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("on"));
+  document.getElementById("v-detail").classList.add("on");
+  window.scrollTo(0,0);
+}
+
+/* ---------- نشر إعلان ---------- */
+function publishAd(){
+  const v=id=>document.getElementById(id).value.trim();
+  const err=(()=>{
+    if(v("p-title").length<8) return "العنوان يجب أن لا يقل عن ٨ أحرف";
+    if(!v("p-breed")) return "أدخل السلالة والعمر";
+    if(!v("p-weight")||+v("p-weight")<=0) return "أدخل الوزن";
+    if(!v("p-price")||+v("p-price")<=0) return "أدخل السعر";
+    if(v("p-desc").length<10) return "اكتب وصفاً لا يقل عن ١٠ أحرف";
+    return "";
+  })();
+  if(err){ note("p-notice",err,"err"); return; }
+  const ad={id:Date.now(),title:v("p-title"),type:v("p-type"),breed:v("p-breed"),weight:+v("p-weight"),
+    price:+v("p-price"),city:document.getElementById("p-city").value,desc:v("p-desc"),phone:user.phone,owner:user.phone,ts:Date.now()};
+  ads.unshift(ad); save(K_ADS,ads);
+  if(sb) sb.from("ads").insert(toRow(ad)).then(({error})=>{ if(error) console.error("ads insert:",error.message); });
+  ["p-title","p-breed","p-weight","p-price","p-desc"].forEach(id=>document.getElementById(id).value="");
+  note("p-notice","تم نشر إعلانك بنجاح ✔","ok");
+  setTimeout(()=>{ cat="الكل"; q=""; document.getElementById("q").value=""; show("home"); },900);
+}
+
+/* ---------- إعلاناتي ---------- */
+function renderMine(){
+  document.getElementById("me").innerHTML=`<strong>${esc(user.name)}</strong><div class="meta">${esc(user.phone)}</div>`;
+  const mine=ads.filter(a=>a.owner===user.phone);
+  document.getElementById("myList").innerHTML = mine.length ? mine.map(adCard).join("") : `<div class="empty">لم تنشر أي إعلان بعد</div>`;
+}
+function deleteAd(id){
+  if(!confirm("هل تريد حذف الإعلان؟")) return;
+  ads=ads.filter(a=>a.id!==id); save(K_ADS,ads);
+  if(sb) sb.from("ads").delete().eq("id",id).then(({error})=>{ if(error) console.error("ads delete:",error.message); });
+  show("home");
+}
+
+/* ---------- الإبلاغ والحظر ---------- */
+function reportAd(id){
+  const reason=prompt("اكتب سبب الإبلاغ (مثال: إعلان مكرر، معلومات كاذبة، سعر غير حقيقي):");
+  if(reason===null) return;
+  if(reason.trim().length<3){ alert("يرجى كتابة سبب واضح"); return; }
+  const reports=load(K_REPORTS,[]);
+  if(reports.some(r=>r.adId===id && r.by===user.phone)){ alert("سبق أن أبلغت عن هذا الإعلان"); return; }
+  reports.push({adId:id,by:user.phone,reason:reason.trim(),ts:Date.now()});
+  save(K_REPORTS,reports);
+  if(sb) sb.from("reports").insert({ad_id:id,reporter_phone:user.phone,reason:reason.trim(),ts:Date.now()})
+    .then(({error})=>{ if(error) console.error("report insert:",error.message); });
+  alert("شكراً، تم استلام البلاغ وسنراجعه");
+}
+function blockUser(phone){
+  if(!confirm("هل تريد حظر هذا المستخدم؟ لن تظهر إعلاناته لك بعد الآن.")) return;
+  const list=blockedList();
+  if(!list.includes(phone)) list.push(phone);
+  save(K_BLOCKED,list);
+  if(sb) sb.from("blocks").upsert({blocker:user.phone,blocked:phone})
+    .then(({error})=>{ if(error) console.error("block upsert:",error.message); });
+  show("home");
+}
+
+/* ---------- بدء التشغيل ---------- */
+(async function init(){
+  user=load(K_USER,null);
+  await initData();
+  if(user) startApp(); else show("auth");
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
